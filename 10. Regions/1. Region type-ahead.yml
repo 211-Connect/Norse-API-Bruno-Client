@@ -1,0 +1,64 @@
+info:
+  name: "1. Region type-ahead"
+  type: http
+  seq: 1
+
+http:
+  method: get
+  url: "{{baseUrl}}/internal/regions?q=king"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+    - name: x-api-version
+      value: "1"
+  params:
+    - name: q
+      value: "king"
+      type: query
+    - name: types
+      value: "county,place,zip"
+      type: query
+      disabled: true
+    - name: states
+      value: "WA"
+      type: query
+      disabled: true
+    - name: limit
+      value: "10"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Region type-ahead
+
+  `GET /internal/regions?q=` — Regions matching typed text, ranked. Despite the
+  `internal` in the path, a gateway API key works here (since v1.7.0). It is
+  **not tenant-scoped**: no `x-tenant-id` is needed.
+
+  | Param | Notes |
+  |---|---|
+  | `q` | Required, 1–100 characters. 1 to 5 digits search ZIPs by prefix; anything else searches names. |
+  | `types` | Comma list of `state`, `county`, `place`, `zip`. Absent: all. |
+  | `states` | Comma list of state codes (`WA,OR`) that rank **higher**. A boost, not a filter. |
+  | `limit` | 1–25, default 10. |
+
+  ```jsonc
+  {
+    "items": [
+      {
+        "id": "county:53033",          // pass this to /v2/search as region
+        "type": "county",
+        "name": "King County, WA",
+        "state": "WA",
+        "centroid": { "lat": 47.49, "lng": -121.83 }
+      }
+    ]
+  }
+  ```

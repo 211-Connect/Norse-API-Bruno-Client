@@ -1,0 +1,73 @@
+info:
+  name: "3. Search v2 by region"
+  type: http
+  seq: 3
+
+http:
+  method: get
+  url: "{{baseUrl}}/v2/search?query=food&tenant_id={{tenantId}}&locale={{acceptLanguage}}&region=county:53077"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+  params:
+    - name: query
+      value: "food"
+      type: query
+    - name: tenant_id
+      value: "{{tenantId}}"
+      type: query
+    - name: locale
+      value: "{{acceptLanguage}}"
+      type: query
+    - name: region
+      value: "county:53077"
+      type: query
+    - name: area_match
+      value: "located_or_serving"
+      type: query
+      disabled: true
+    - name: unlocated
+      value: "virtual"
+      type: query
+      disabled: true
+    - name: coords
+      value: "-120.740135,47.751076"
+      type: query
+      disabled: true
+    - name: sort
+      value: "distance"
+      type: query
+      disabled: true
+    - name: followers_per_service
+      value: "10"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Search v2 by region (area search)
+
+  Search an area instead of a radius: `region` takes up to 20 Region ids, comma
+  separated: `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit GEOID>`,
+  `zip:<5 digits>`. Get them from the region type-ahead (`10. Regions`,
+  request 1) or `GET /geocoding/forward` (`region_id`). Send the **id**: the
+  search looks the shape up itself, so no GeoJSON goes in the request.
+  An unknown id is a `400`. The response carries `resolved_location`.
+
+  `region` takes precedence over `coords`: `distance` and `geo_type` are
+  ignored, and `coords` only sets the origin for `sort=distance`.
+
+  - `area_match`: `located` (located inside the area), `located_or_serving`
+    (located inside, or no location and a service area overlapping it), `serving`
+    (located inside **or** service area overlaps). Absent: the tenant default.
+  - `unlocated`: which resources with neither a location nor a service area are
+    also returned: `none`, `virtual` (virtual services only) or `all`.
+    Absent: the tenant default.
+
+  With `region`, a service shows up to 10 follower locations (3 with `coords`).

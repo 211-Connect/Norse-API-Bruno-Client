@@ -1,0 +1,64 @@
+info:
+  name: "4. Search v2 (POST, boundary)"
+  type: http
+  seq: 4
+
+http:
+  method: post
+  url: "{{baseUrl}}/v2/search?query=food&tenant_id={{tenantId}}&locale={{acceptLanguage}}&geo_type=boundary&limit=25"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+    - name: Content-Type
+      value: application/json
+  params:
+    - name: query
+      value: "food"
+      type: query
+    - name: tenant_id
+      value: "{{tenantId}}"
+      type: query
+    - name: locale
+      value: "{{acceptLanguage}}"
+      type: query
+    - name: geo_type
+      value: "boundary"
+      type: query
+    - name: limit
+      value: "25"
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-120.85, 47.70],
+              [-120.60, 47.70],
+              [-120.60, 47.80],
+              [-120.85, 47.80],
+              [-120.85, 47.70]
+            ]
+          ]
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Search v2 (POST, boundary)
+
+  Same as `GET /v2/search`, plus the v1 POST body: a GeoJSON `geometry` for
+  `geo_type=boundary`. Requires `Content-Type: application/json` (else `400`).
+  `tenant_id` and `locale` stay in the URL.
+
+  **Gateway permissions:** `POST` counts as a write, so the key needs the
+  *write* permission for the tenant (`403 tenant_scope_denied` otherwise). For a
+  named area, prefer `GET` with `region` (request 3), which needs only read.

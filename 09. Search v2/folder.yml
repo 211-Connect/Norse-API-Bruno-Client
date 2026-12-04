@@ -1,0 +1,122 @@
+info:
+  name: "09. Search v2"
+  type: folder
+  seq: 10
+
+request:
+  auth: inherit
+
+docs: |-
+  # Search v2
+
+  > **Live in production and dev.** The response shape is stable; no breaking
+  > changes are planned. v2 is not in the public `/swagger` document yet, so
+  > this folder and `USAGE.md` (Recipe 8) are its reference.
+  >
+  > **Releases:** production (`services.c211.io`) updates weekly, on
+  > Thursdays. Dev (`dev-services.c211.io`, **Gateway (dev)** environment)
+  > follows every merge and is a reasonable target while v2 is moving fast.
+  > Features marked *dev until the next release* below are on dev only until
+  > the next Thursday release.
+  >
+  > With the **Gateway** environment the URL is
+  > `https://services.c211.io/norse-api/v1/v2/search` (the gateway's `/v1`
+  > segment, then the v2 path). With **Gateway (dev)** it is
+  > `https://dev-services.c211.io/norse-api/v2/search`. The requests use
+  > `{{baseUrl}}/v2/search`, which is right for both.
+
+  v2 is hybrid search plus need classification and a clarification-question
+  engine. One call returns results **and** the questions to ask, including the
+  "are you in danger right now?" question when the text calls for it.
+
+  ## How v2 differs from v1
+
+  | | v1 (`/search`) | v2 (`/v2/search`) |
+  |---|---|---|
+  | Version | `x-api-version: 1` header | the path. **Do not send `x-api-version: 2`**: it is a `400`. |
+  | Tenant | `x-tenant-id` header | `tenant_id` in the URL, **required**. The header is ignored. |
+  | Language | `accept-language` header | `locale` in the URL, **required**, exactly one code (`en`, `es`). `en-US` or a weighted list is a `400`. |
+  | Search type | `query_type` | always hybrid; no `query_type` |
+  | `limit` | 25 to 300 | 1 to 300 |
+  | `relevance_cutoff` | off unless `on` | **on** unless `off` (or the tenant setting `cutoff_window` is off) |
+  | Results | one hit per service location | one hit per **service** by default, its other locations as followers (`group_by`; dev until the next release) |
+  | `query` | string, list or AND/OR object | one plain string, max 500 characters |
+  | `coords` | malformed value dropped | malformed or out-of-range value is a `400` |
+
+  Tenant and language live in the URL so a copied URL alone reproduces the
+  search (and a URL-keyed CDN cannot mix tenants). The gateway rules are the
+  same as v1: the key needs `norse-api.<tenant>.read`, and `POST` needs
+  `.write`.
+
+  ## v2-only query parameters
+
+  | Param | Values | Notes |
+  |---|---|---|
+  | `needs` | SUNE need codes, e.g. `N-HOU-02` | Needs the person confirmed. Repeat (`needs=A&needs=B`) or comma list. They **never filter**: they boost and order results in blocks (every need, then some, then the rest). |
+  | `passed_needs` | SUNE need codes | Needs the person declined; never offered again. |
+  | `urgency` | `U-0` … `U-4`, `U-X` | Urgency the person confirmed. `U-0` = in danger (hotline question, no options). `U-1`–`U-4` hide the emergency question. `U-X` = unknown, same as absent. |
+  | `clarify` | `auto` (default), `never` | `never` returns only the emergency question. |
+  | `group_by` | `service` (default), `location` | *Dev until the next release.* `location` gives the v1-style flat list. |
+  | `followers_per_service` | 0–10 | *Dev until the next release.* Other locations per service. Capped at 3 with `coords`, 10 with `region`. `0` = one hit per service. |
+  | `region` | `county:53077`, `state:WA`, `place:…`, `zip:…` | Area search (up to 20, comma list) instead of a point. Get ids from the region type-ahead (`10. Regions`) or `GET /geocoding/forward` (`region_id`). Pass the **id**, not GeoJSON. See request 3. |
+  | `area_match` | `located`, `located_or_serving`, `serving` | With `region` only. |
+  | `unlocated` | `none`, `virtual`, `all` | With `region` only. |
+
+  The other v1 params still apply: `page`, `limit`, `coords`, `distance`,
+  `geo_type`, `sort`, `taxonomy` (on v2 a code also matches its child codes:
+  `BD-1800` matches `BD-1800.2000`), `organization_id`, `filters`, `age`.
+  An unknown need code is a `400` that names the code.
+
+  ## Response, beyond the v1 shape
+
+  ```jsonc
+  {
+    "search": { "hits": { "total": { "value": 42 }, "hits": [ /* leaders + followers */ ] } },
+    "facets": [],
+    "grouped_by": "service",          // unit of hits: "service" or "location"
+    "weak_match": false,              // dev until the next release. true: no good text match; closest services shown
+    "nearby": "some",                 // "none": nothing within 25 miles; absent when not checked
+    "relevance_cutoff": { /* as v1 */ },
+    "intent": {
+      "query": "...",
+      "needs": [ { "value": "N-HOU-02", "source": "caller" | "inferred", "state": "use" | "ask", "confidence": 0.91 } ],
+      "urgency": { "value": "U-X", "source": "default", "state": "drop" }
+    },
+    "clarification": {
+      "rules_version": "...",
+      "questions": [                  // at most 3, ranked; emergency question always first
+        {
+          "id": "...", "type": "emergency" | "urgency" | "need",
+          "placement": "popup" | "before_results" | "with_results",
+          "stem": "Are you in danger right now?",
+          "options": [ { "label": "Help paying rent", "parameter": "needs", "value": "N-HOU-02", "results_count": 12 } ],
+          "multi_select": false, "allow_other": false, "none_of_these": false,
+          "hotlines": [ /* emergency question only */ ]
+        }
+      ],
+      "notice": { "kind": "may_not_match", "text": "..." },   // optional
+      "phone_line": { /* optional: a number to call when nothing matched */ }
+    },
+    "model_version": "...",           // null when classification failed or was skipped
+    "rules_version": "..."
+  }
+  ```
+
+  **To answer a question**, add the picked option's `parameter=value` to the
+  URL and search again (request 2). On a folded hit, `group_key` ties a
+  leader to its followers (`folded: true`); `group_size` / `group_total`
+  say how many locations the service has.
+
+  A failed classification still answers `200` (with `model_version: null`); a
+  failed embedding still answers `200` with keyword results only.
+
+  ## Known limitations
+
+  - **Eligibility is not implemented yet.** Results are not filtered or ranked
+    by who a service is for, and the questions do not ask about eligibility.
+    This is the next major capability.
+  - **A general query can rank services for one population first** (for
+    example veterans' services for a plain "food" search). This is being fixed.
+
+  Report anything that looks wrong to help@connect211.com; v2 is actively
+  improved from that feedback.

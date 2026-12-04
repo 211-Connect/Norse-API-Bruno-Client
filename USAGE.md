@@ -688,6 +688,89 @@ falling back to English, then the canonical locale.
 
 ---
 
+## Recipe 8 — v2 search: type-ahead, search, refine
+
+`/v2/search` returns results **and** the questions to ask, in one call, and
+you answer a question by calling the same URL again with one more parameter.
+It replaces Recipe 6's predict → re-rank → search chain. Full parameter and
+response reference: the `09. Search v2` folder docs in Bruno.
+
+v2 differs from v1 in three ways that break a copied v1 call:
+
+- The **path** picks the version: `/v2/search`. Do **not** send
+  `x-api-version: 2` (that is a `400`).
+- **`tenant_id` and `locale` go in the URL** and are required. The
+  `x-tenant-id` and `accept-language` headers are ignored.
+- `relevance_cutoff` is **on** by default; send `off` for the full set.
+
+```bash
+H2=(-H "X-API-Key: $SERVICES_APIKEY")      # v2: no tenant/version headers
+```
+
+### Step 1 — Pick the place (or use coordinates)
+
+**Bottom-up** (here is where I am): send `coords=lng,lat` and `distance`, as in
+v1. **Top-down** (show me this county / city / ZIP — common for navigators
+helping someone else): turn typed text into a Region id with the type-ahead,
+then send that id as `region`.
+
+```bash
+curl -s "${H2[@]}" -H "x-api-version: 1" "$BASE/internal/regions?q=king&types=county,place,zip&states=WA"
+# → { "items": [ { "id": "county:53033", "name": "King County, WA", ... } ] }
+```
+
+Send the **id**, not a GeoJSON shape: the search looks the shape up itself. Use
+`GET /regions/{id}` only to draw the boundary on a map.
+
+### Step 2 — Search
+
+```bash
+curl -s "${H2[@]}" \
+  "$BASE/v2/search?query=i%20need%20help%20paying%20rent&region=county:53033&tenant_id=$TENANT_ID&locale=en&limit=25"
+```
+
+Results are in `search.hits`, as in v1. Questions are in
+`clarification.questions` (at most 3, ranked). If the first has
+`placement: "popup"` it is the "are you in danger right now?" question: show it
+before the results, with its `hotlines`.
+
+### Step 3 — Refine with the answer
+
+Each option carries the parameter to add when it is picked:
+
+```jsonc
+{ "label": "Help paying rent", "parameter": "needs", "value": "N-HOU-02", "results_count": 12 }
+```
+
+Add `parameter=value` to the **same URL** and call again:
+
+```bash
+curl -s "${H2[@]}" \
+  "$BASE/v2/search?query=i%20need%20help%20paying%20rent&region=county:53033&tenant_id=$TENANT_ID&locale=en&limit=25&needs=N-HOU-02&urgency=U-2"
+```
+
+`needs` never filters: it moves matching services up, in blocks. A declined
+option goes in `passed_needs` so it is not asked again. Keep calling until the
+person stops refining; the API keeps no count, so your client sets its own
+limit on questions.
+
+### Combining with taxonomy type-ahead
+
+A code picked from `GET /taxonomy` or `/suggestion` (Recipe 2) goes in
+`taxonomy=`. On v2 a code also matches its child codes (`BD-1800` matches
+`BD-1800.2000`), so a broad pick stays broad:
+
+```bash
+curl -s "${H2[@]}" "$BASE/v2/search?taxonomy=BD-1800&coords=-122.33,47.61&distance=10&tenant_id=$TENANT_ID&locale=en"
+```
+
+### Map pins
+
+`GET /v2/search/pins` with the same parameters returns every matching location
+(up to 10,000) for the map, independent of the page.
+
+---
+
 ## Search parameter reference (`/search`, GET & POST)
 
 | Param | Type | Default | Notes |
@@ -740,3 +823,5 @@ falling back to English, then the canonical locale.
 | Service record | `GET /service/{id}` | `08. Service` |
 | Geocode | `GET /geocoding/forward` · `/reverse` | `06. Geocoding` |
 | AI need → codes | `GET /search/predict` · `/re-rank` | `01. Search` |
+| Search with questions (v2) | `GET`/`POST` `/v2/search`, `GET /v2/search/pins` | `09. Search v2` |
+| Area type-ahead / boundary | `GET /internal/regions`, `/regions/{id}`, `/regions?state=` | `10. Regions` |

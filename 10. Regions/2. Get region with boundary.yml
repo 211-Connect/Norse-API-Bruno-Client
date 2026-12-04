@@ -1,0 +1,35 @@
+info:
+  name: "2. Get region with boundary"
+  type: http
+  seq: 2
+
+http:
+  method: get
+  url: "{{baseUrl}}/regions/county:53033"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+    - name: x-api-version
+      value: "1"
+    - name: x-tenant-id
+      value: "{{tenantId}}"
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Get region with boundary
+
+  `GET /regions/{id}` — one Region with its GeoJSON boundary, to draw the
+  searched area on a map. The id is what the search takes as `region` and
+  returns in `resolved_location`. Sends `x-tenant-id` like other public routes.
+
+  Returns the type-ahead fields plus `geometry` (GeoJSON Polygon or
+  MultiPolygon), `fips` (counties) or `zip` (ZIPs), and `attribution` when
+  the source licence requires it: **show the attribution** when present.
+
+  `400` malformed id, `404` no such Region.

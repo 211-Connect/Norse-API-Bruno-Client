@@ -80,10 +80,34 @@ into `tenantId` in the **Gateway** environment.
 | `acceptLanguage` | `accept-language` header (`en`, `es`, …). |
 | `SERVICES_APIKEY` (secret) | Your gateway API key, sent as `X-API-Key`. **You provide this; never commit it.** |
 
+A second environment, **Gateway (dev)**, points `baseUrl` at
+`https://dev-services.c211.io/norse-api` (no `/v1` segment) with the same
+variables. It needs a dev key.
+
+## Releases
+
+- **Production** (`services.c211.io`, **Gateway** environment) updates
+  **weekly, on Thursdays**.
+- **Dev** (`dev-services.c211.io`, **Gateway (dev)** environment) follows every
+  merge. No breaking changes are planned, so it is a reasonable target while
+  v2 search is moving fast. Requests marked *dev until the next release* work
+  only there until the following Thursday.
+
+## Known limitations
+
+- **Eligibility is not implemented yet.** Search does not filter or rank by who
+  a service is for, and v2 does not ask eligibility questions. It is the next
+  major capability.
+- **A general query can rank services for one population first** (for example
+  veterans' services for a plain "food" search). This is being fixed.
+
 ## How the API works (essentials)
 
 - **Base URL includes the gateway prefix** — requests are relative to
   `https://services.c211.io/norse-api/v1` (e.g. `GET …/v1/search`).
+- **v2 search is versioned by path** (`/v2/search`), reads tenant and
+  language from the URL (`tenant_id`, `locale`, both required) instead of the
+  headers, and rejects `x-api-version: 2` with a `400`. See `09. Search v2`.
 - **Versioning is header-based** via `x-api-version`. Every endpoint is
   currently `1`. (Taxonomy search used to need `2` for its slim shape; that is
   now what `1` returns, and `2` no longer exists.)
@@ -105,6 +129,8 @@ into `tenantId` in the **Gateway** environment.
 | `06. Geocoding` | Forward/reverse geocoding. |
 | `07. Short URL` | Create/resolve short URLs. |
 | `08. Service` | HSDS service record by `serviceId`. |
+| `09. Search v2` | `/v2/search`: hybrid search + need classification + clarification questions, area (`region`) search, map pins. Not in `/swagger` yet; this folder is its reference. |
+| `10. Regions` | Region type-ahead (`county:53033` from "king"), one Region with its boundary, a state's counties and places. Feeds `region` on search. |
 
 > **Scope:** this collection covers only the endpoints reachable through the
 > gateway with a standard *norse-api* key. Internal/admin surfaces and

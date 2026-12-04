@@ -1,0 +1,12 @@
+name: Gateway (dev)
+variables:
+  - name: baseUrl
+    value: https://dev-services.c211.io/norse-api
+  - name: acceptLanguage
+    value: en
+  - secret: true
+    name: tenantId
+    description: Tenant UUID, sent as x-tenant-id (v1) or tenant_id in the URL (v2). Provide your own; never commit this value.
+  - secret: true
+    name: SERVICES_APIKEY
+    description: Your dev API key. Sent as the X-API-Key header. Never commit this value.

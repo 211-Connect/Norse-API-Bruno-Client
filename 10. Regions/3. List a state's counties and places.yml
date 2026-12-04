@@ -1,0 +1,41 @@
+info:
+  name: "3. List a state's counties and places"
+  type: http
+  seq: 3
+
+http:
+  method: get
+  url: "{{baseUrl}}/regions?state=WA"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+    - name: x-api-version
+      value: "1"
+    - name: x-tenant-id
+      value: "{{tenantId}}"
+  params:
+    - name: state
+      value: "WA"
+      type: query
+    - name: types
+      value: "county"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # List a state's counties and places
+
+  `GET /regions?state=WA` — every county and place of a state, sorted by name,
+  without boundaries. Useful for a picker or landing pages. Each place carries
+  `county_id` (the county containing its centroid), `slug` and `place_type`
+  (`city`, `town`, `cdp`, …). `types`: `county`, `place` or both (default).
+
+  *Dev until the next release:* production does not serve this list yet
+  (use **Gateway (dev)**).
