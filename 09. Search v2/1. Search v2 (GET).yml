@@ -1,0 +1,99 @@
+info:
+  name: "1. Search v2 (GET)"
+  type: http
+  seq: 1
+
+http:
+  method: get
+  url: "{{baseUrl}}/v2/search?query=i need help paying rent&tenant_id={{tenantId}}&locale={{acceptLanguage}}"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+  params:
+    - name: query
+      value: "i need help paying rent"
+      type: query
+    - name: tenant_id
+      value: "{{tenantId}}"
+      type: query
+    - name: locale
+      value: "{{acceptLanguage}}"
+      type: query
+    - name: coords
+      value: "-120.740135,47.751076"
+      type: query
+      disabled: true
+    - name: distance
+      value: "25"
+      type: query
+      disabled: true
+    - name: geo_type
+      value: "proximity"
+      type: query
+      disabled: true
+    - name: page
+      value: "1"
+      type: query
+      disabled: true
+    - name: limit
+      value: "25"
+      type: query
+      disabled: true
+    - name: sort
+      value: "relevance"
+      type: query
+      disabled: true
+    - name: relevance_cutoff
+      value: "on"
+      type: query
+      disabled: true
+    - name: taxonomy
+      value: "BM-1400,BM-1700"
+      type: query
+      disabled: true
+    - name: organization_id
+      value: "ORGANIZATION_ID"
+      type: query
+      disabled: true
+    - name: age
+      value: "30"
+      type: query
+      disabled: true
+    - name: clarify
+      value: "never"
+      type: query
+      disabled: true
+    - name: group_by
+      value: "location"
+      type: query
+      disabled: true
+    - name: followers_per_service
+      value: "0"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Search v2 (GET)
+
+  `GET /v2/search`. Results plus clarification questions in one call.
+  `tenant_id` and `locale` are **required in the URL** (a `400` names the
+  missing one); no `x-tenant-id` / `x-api-version` header is needed.
+
+  Read `clarification.questions` first: if one has `placement: "popup"`
+  (the emergency question), show it before anything else. Each option says which
+  URL parameter to add when picked (`parameter` + `value`); see request 2.
+
+  Enable the disabled params as needed. `followers_per_service=0` gives one hit
+  per service (`limit` and `hits.total` then count services); `group_by=location`
+  gives the v1-style flat list. `relevance_cutoff` is **on** by default on v2;
+  send `off` for the full matched set.
+
+  `group_by` and `followers_per_service` are on dev until the next Thursday release;
+  production ignores them today.

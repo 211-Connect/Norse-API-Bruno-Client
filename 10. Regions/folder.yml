@@ -1,0 +1,28 @@
+info:
+  name: "10. Regions"
+  type: folder
+  seq: 11
+
+request:
+  auth: inherit
+
+docs: |-
+  # Regions
+
+  Named areas (states, counties, cities and other places, ZIPs) for **area
+  search**. A Region id such as `county:53033` is what `/v2/search` (and v1
+  `/search`) take as `region`.
+
+  The flow:
+
+  1. **Type-ahead** (request 1): the person types "king"; you get
+     `county:53033` "King County, WA".
+  2. **Search** with `region=county:53033` (`09. Search v2`, request 3).
+     Send the id. The search looks the shape up itself; no GeoJSON goes in the
+     request.
+  3. Optional: **draw the area** on a map with its boundary from request 2.
+     The search response also echoes the area in `resolved_location`.
+
+  Region ids: `state:XX`, `county:<5-digit FIPS>`, `place:<7-digit Census
+  GEOID>`, `zip:<5 digits>`. Regions are a national catalog, not tenant
+  data. `GET /geocoding/forward` also returns a `region_id` on area hits.

@@ -1,0 +1,68 @@
+info:
+  name: "5. Map pins v2"
+  type: http
+  seq: 5
+
+http:
+  method: get
+  url: "{{baseUrl}}/v2/search/pins?query=food&tenant_id={{tenantId}}&locale={{acceptLanguage}}&coords=-120.740135,47.751076&distance=25"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+  params:
+    - name: query
+      value: "food"
+      type: query
+    - name: tenant_id
+      value: "{{tenantId}}"
+      type: query
+    - name: locale
+      value: "{{acceptLanguage}}"
+      type: query
+    - name: coords
+      value: "-120.740135,47.751076"
+      type: query
+    - name: distance
+      value: "25"
+      type: query
+    - name: region
+      value: "county:53077"
+      type: query
+      disabled: true
+    - name: taxonomy
+      value: "BM-1400"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Map pins v2
+
+  `GET /v2/search/pins` — every location of a v2 search for a map, independent
+  of list pagination, up to 10,000. Same membership as `/v2/search` (same text,
+  location, `region`, `taxonomy`); `needs`, `urgency`, `clarify` and
+  `followers_per_service` are ignored. Matches without coordinates are left out.
+
+  ```jsonc
+  {
+    "total": 312,
+    "truncated": false,
+    "pins": [
+      {
+        "id": "...",                       // same _id as a list hit
+        "service_id": "...",               // pins sharing it are copies of one service
+        "service_at_location_id": "...",
+        "name": "...",
+        "physical_address": { /* ... */ },
+        "coordinates": [-120.66, 47.6],   // longitude, latitude
+        "group_key": "..."                 // matches group_key on the list hits
+      }
+    ]
+  }
+  ```

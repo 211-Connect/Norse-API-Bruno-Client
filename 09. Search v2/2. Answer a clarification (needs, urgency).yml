@@ -1,0 +1,68 @@
+info:
+  name: "2. Answer a clarification (needs, urgency)"
+  type: http
+  seq: 2
+
+http:
+  method: get
+  url: "{{baseUrl}}/v2/search?query=i need help paying rent&tenant_id={{tenantId}}&locale={{acceptLanguage}}&needs=N-HOU-02&urgency=U-2"
+  headers:
+    - name: X-API-Key
+      value: "{{SERVICES_APIKEY}}"
+  params:
+    - name: query
+      value: "i need help paying rent"
+      type: query
+    - name: tenant_id
+      value: "{{tenantId}}"
+      type: query
+    - name: locale
+      value: "{{acceptLanguage}}"
+      type: query
+    - name: needs
+      value: "N-HOU-02"
+      type: query
+    - name: urgency
+      value: "U-2"
+      type: query
+    - name: passed_needs
+      value: "N-HOU-05"
+      type: query
+      disabled: true
+    - name: coords
+      value: "-120.740135,47.751076"
+      type: query
+      disabled: true
+    - name: distance
+      value: "25"
+      type: query
+      disabled: true
+    - name: clarify
+      value: "auto"
+      type: query
+      disabled: true
+  auth: inherit
+
+settings:
+  encodeUrl: false
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # Answer a clarification
+
+  The follow-up call after the person picks an option in request 1. Take the
+  picked option's `parameter` and `value` and add them to the **same URL**:
+
+  - `needs=N-HOU-02` ("Keeping My Home"). Needs never filter: services with
+    every sent need come first, then services with some, then the rest. Each hit
+    lists the sent needs it matches in `matched_needs`.
+  - `urgency=U-2` (help within a week). `U-1`–`U-4` remove the emergency
+    question; `U-0` ("Yes, I am in danger") returns a critical question with
+    hotlines and no options.
+  - `passed_needs` (disabled here): needs the person declined, never offered again.
+
+  Several needs: repeat the param (`needs=A&needs=B`) or comma-separate
+  (`needs=A,B`). An unknown code, or the internal `N-X`, is a `400` naming it.
+  The API keeps no count of questions across calls; your client sets its own limit.
